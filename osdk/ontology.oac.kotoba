@@ -1,0 +1,116 @@
+; Pure Kotoba S-form Companion Ontology for cloud-itonami/app-itonami-cloud-itonami-iso3166-tto
+; Conforms to kotoba/oac/v1 S-form (zero EDN reader tags, Data != Authority).
+; Primary executable OSDK SSOT: osdk/ontology.mts + osdk/runtime.mts
+
+(ontology cloud.itonami.clouditonamiiso3166tto.ontology
+  (:version 1)
+  (:schema-version "kotoba/oac/v1")
+  (:status :active-companion)
+  (:as-of "2026-12-15")
+  (:authority "cloud-itonami/app-itonami-cloud-itonami-iso3166-tto")
+  (:iri-base "https://itonami.cloud/ns/cloud-itonami-iso3166-tto#")
+
+  (class :cloud-itonami-iso3166-tto/ProcurementRegistration
+    (:extends [:kotoba/Resource])
+    (:implements [:cloud-itonami-iso3166-tto/DomainGovernedArtifact])
+    (:primary-key :cloud-itonami-iso3166-tto/entityId)
+    (:required [:cloud-itonami-iso3166-tto/entityId :cloud-itonami-iso3166-tto/registrationId :cloud-itonami-iso3166-tto/vendorName :cloud-itonami-iso3166-tto/registrationDate :cloud-itonami-iso3166-tto/status :cloud-itonami-iso3166-tto/procurementCategory])
+    (:invariant "A vendor may only hold an active ProcurementRegistration if their TaxRegistration.compliant is true.")
+    (:meaning "governor"))
+
+  (class :cloud-itonami-iso3166-tto/TaxRegistration
+    (:extends [:kotoba/Resource])
+    (:implements [:cloud-itonami-iso3166-tto/DomainGovernedArtifact])
+    (:primary-key :cloud-itonami-iso3166-tto/entityId)
+    (:required [:cloud-itonami-iso3166-tto/entityId :cloud-itonami-iso3166-tto/taxIdNumber :cloud-itonami-iso3166-tto/registrationType :cloud-itonami-iso3166-tto/registrationDate :cloud-itonami-iso3166-tto/compliant :cloud-itonami-iso3166-tto/filingFrequency])
+    (:invariant "ForeignInvestmentScreening requires review if foreignOwnershipPercent exceeds 10.0.")
+    (:meaning "validator"))
+
+  (class :cloud-itonami-iso3166-tto/ForeignInvestmentScreening
+    (:extends [:kotoba/Resource])
+    (:implements [:cloud-itonami-iso3166-tto/DomainGovernedArtifact])
+    (:primary-key :cloud-itonami-iso3166-tto/entityId)
+    (:required [:cloud-itonami-iso3166-tto/entityId :cloud-itonami-iso3166-tto/screeningId :cloud-itonami-iso3166-tto/foreignOwnershipPercent :cloud-itonami-iso3166-tto/screeningDate :cloud-itonami-iso3166-tto/approved :cloud-itonami-iso3166-tto/restrictedSector])
+    (:invariant "MarketEntryPhase records must maintain strictly increasing sequenceOrder with no gaps.")
+    (:meaning "invariant"))
+
+  (class :cloud-itonami-iso3166-tto/ComplianceGovernor
+    (:extends [:kotoba/Resource])
+    (:implements [:cloud-itonami-iso3166-tto/DomainGovernedArtifact])
+    (:primary-key :cloud-itonami-iso3166-tto/entityId)
+    (:required [:cloud-itonami-iso3166-tto/entityId :cloud-itonami-iso3166-tto/governorId :cloud-itonami-iso3166-tto/governorName :cloud-itonami-iso3166-tto/enforcementLevel :cloud-itonami-iso3166-tto/lastAuditDate :cloud-itonami-iso3166-tto/active])
+    (:invariant "A RegulatoryStatute marked amended=true must have an amendment timestamp after enactmentDate.")
+    (:meaning "audit"))
+
+  (class :cloud-itonami-iso3166-tto/RegulatoryStatute
+    (:extends [:kotoba/Resource])
+    (:implements [:cloud-itonami-iso3166-tto/DomainGovernedArtifact])
+    (:primary-key :cloud-itonami-iso3166-tto/entityId)
+    (:required [:cloud-itonami-iso3166-tto/entityId :cloud-itonami-iso3166-tto/statuteId :cloud-itonami-iso3166-tto/statuteName :cloud-itonami-iso3166-tto/enactmentDate :cloud-itonami-iso3166-tto/amended :cloud-itonami-iso3166-tto/sectionCount])
+    (:invariant "ComplianceGovernor.enforcementLevel may only escalate monotonically within a single audit cycle.")
+    (:meaning "governor"))
+
+  (class :cloud-itonami-iso3166-tto/MarketEntryPhase
+    (:extends [:kotoba/Resource])
+    (:implements [:cloud-itonami-iso3166-tto/DomainGovernedArtifact])
+    (:primary-key :cloud-itonami-iso3166-tto/entityId)
+    (:required [:cloud-itonami-iso3166-tto/entityId :cloud-itonami-iso3166-tto/phaseId :cloud-itonami-iso3166-tto/phaseName :cloud-itonami-iso3166-tto/sequenceOrder :cloud-itonami-iso3166-tto/completed :cloud-itonami-iso3166-tto/startedAt])
+    (:invariant "Data != Authority; requires VALIDATE_ONLY before execution.")
+    (:meaning "A defined phase in the market-entry lifecycle for an operator entering the Trinidad and Tobago public-sector market."))
+
+  (relation :cloud-itonami-iso3166-tto/governorOverseesRegistration
+    (:from :cloud-itonami-iso3166-tto/ComplianceGovernor)
+    (:to :cloud-itonami-iso3166-tto/ProcurementRegistration)
+    (:foreign-key :cloud-itonami-iso3166-tto/entityId))
+
+  (relation :cloud-itonami-iso3166-tto/registrationRequiresTaxFiling
+    (:from :cloud-itonami-iso3166-tto/ProcurementRegistration)
+    (:to :cloud-itonami-iso3166-tto/TaxRegistration)
+    (:foreign-key :cloud-itonami-iso3166-tto/entityId))
+
+  (relation :cloud-itonami-iso3166-tto/phaseContainsScreening
+    (:from :cloud-itonami-iso3166-tto/MarketEntryPhase)
+    (:to :cloud-itonami-iso3166-tto/ForeignInvestmentScreening)
+    (:foreign-key :cloud-itonami-iso3166-tto/entityId))
+
+  (relation :cloud-itonami-iso3166-tto/statuteGovernsPhase
+    (:from :cloud-itonami-iso3166-tto/RegulatoryStatute)
+    (:to :cloud-itonami-iso3166-tto/MarketEntryPhase)
+    (:foreign-key :cloud-itonami-iso3166-tto/entityId))
+
+  (relation :cloud-itonami-iso3166-tto/governorEnforcesStatute
+    (:from :cloud-itonami-iso3166-tto/ComplianceGovernor)
+    (:to :cloud-itonami-iso3166-tto/RegulatoryStatute)
+    (:foreign-key :cloud-itonami-iso3166-tto/entityId))
+
+  (action :cloud-itonami-iso3166-tto/file-procurement-registration
+    (:target :cloud-itonami-iso3166-tto/ProcurementRegistration)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Creates a new procurement registration record with the Office of Procurement Regulation."))
+
+  (action :cloud-itonami-iso3166-tto/update-tax-compliance-status
+    (:target :cloud-itonami-iso3166-tto/TaxRegistration)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Updates the compliance standing of an existing tax registration record."))
+
+  (action :cloud-itonami-iso3166-tto/initiate-foreign-investment-screening
+    (:target :cloud-itonami-iso3166-tto/ForeignInvestmentScreening)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Starts a new Foreign Investment Act screening for a foreign-controlled entity."))
+
+  (action :cloud-itonami-iso3166-tto/escalate-governor-enforcement
+    (:target :cloud-itonami-iso3166-tto/ComplianceGovernor)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Raises the enforcement level of the compliance governor in response to a compliance breach."))
+
+  (action :cloud-itonami-iso3166-tto/complete-market-entry-phase
+    (:target :cloud-itonami-iso3166-tto/MarketEntryPhase)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Marks a market-entry phase as completed and advances the lifecycle."))
+
+)
